@@ -27,6 +27,7 @@ h1{font-size:24px;margin:8px 0 4px}
 .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border-radius:12px;border:1px solid #e5e7eb;background:#fff;color:#1d2129;font:600 16px system-ui,sans-serif;text-decoration:none;margin-top:12px;cursor:pointer}
 .pri{background:#ec3237;border-color:#ec3237;color:#fff}
 .steps{text-align:left;background:#f6f7f9;border-radius:12px;padding:14px 16px;margin-top:16px;font-size:15px}
+.warn{background:#fff4e5}.ico{display:inline-block;border:1px solid #d0d5dd;border-radius:6px;padding:0 5px;font-size:13px;background:#fff}
 .steps ol{margin:6px 0 0;padding-left:20px}.steps li{margin:4px 0}
 #offline{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));background:#1d2129;color:#fff;border-radius:10px;padding:10px 14px;font-size:14px;text-align:center;z-index:3}
 </style></head>
@@ -40,7 +41,15 @@ h1{font-size:24px;margin:8px 0 4px}
   <h1>AMS Connect CRM</h1>
   <p class="mu">Install the CRM on this phone. It opens full screen like a normal app and uses the same login and data.</p>
   <button class="btn pri" id="install" hidden>Install the app</button>
-  <div class="steps" id="ios" hidden><b>On iPhone or iPad (Safari)</b><ol><li>Tap the <b>Share</b> button <span aria-hidden="true">(square with an arrow)</span>.</li><li>Tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>, then open <b>AMS CRM</b> from your home screen.</li></ol></div>
+  <div class="steps" id="ios" hidden><b>On iPhone there is no download. You add it to your home screen from Safari:</b><ol>
+   <li>Tap the <b>Share</b> button <span class="ico">⬆︎</span> at the bottom of Safari. On newer iPhones, tap <b>•••</b> at the bottom right first, then <b>Share</b>.</li>
+   <li>Scroll down the list and tap <b>Add to Home Screen</b> <span class="ico">⊞</span>.</li>
+   <li>Leave <b>Open as Web App</b> switched on, then tap <b>Add</b>.</li>
+   <li>Close Safari and open <b>AMS CRM</b> from your home screen. Log in once.</li></ol></div>
+  <div class="steps warn" id="inapp" hidden><b>This link opened inside another app (like WhatsApp or Gmail), which cannot add apps to the home screen.</b><ol>
+   <li>Tap <b>Copy link</b> below.</li>
+   <li>Open <b>Safari</b>, paste the link in the address bar and open it.</li>
+   <li>Then follow the steps shown there.</li></ol><button class="btn pri" id="copy" type="button">Copy link</button></div>
   <div class="steps" id="android" hidden><b>On Android (Chrome)</b><ol><li>Tap the <b>⋮</b> menu at the top right.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li><li>Open <b>AMS CRM</b> from your home screen.</li></ol></div>
   <a class="btn" id="usebrowser" href="?app=1">Use it in the browser instead</a>
 </div></main>
@@ -68,11 +77,13 @@ h1{font-size:24px;margin:8px 0 4px}
   if(standalone||forced||!(ios||android)){openCrm()}
   else{
     $('splash').hidden=true;$('home').hidden=false;
-    if(ios)$('ios').hidden=false;else $('android').hidden=false;
+    var inapp=ios&&(/FBAN|FBAV|Instagram|WhatsApp|GSA\/|Line\/|Snapchat|LinkedInApp|Twitter|MicroMessenger/.test(ua)||!/Safari\//.test(ua));
+    if(inapp)$('inapp').hidden=false;else if(ios)$('ios').hidden=false;else $('android').hidden=false;
   }
 
+  $('copy').addEventListener('click',function(){var u=location.origin+location.pathname;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){$('copy').textContent='Link copied'},function(){prompt('Copy this link:',u)})});
   var deferred=null;
-  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;$('install').hidden=false;$('android').hidden=true});
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();if(ios)return;deferred=e;$('install').hidden=false;$('android').hidden=true});
   $('install').addEventListener('click',function(){if(!deferred)return;deferred.prompt();deferred.userChoice.then(function(){deferred=null;$('install').hidden=true})});
   window.addEventListener('appinstalled',function(){$('install').hidden=true});
 
