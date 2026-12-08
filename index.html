@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AMS Connect CRM</title>
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="AMS CRM">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#fff;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1d2129}
+#app{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#fff}
+#app[hidden],#home[hidden],#splash[hidden],#offline[hidden]{display:none}
+#crm{display:block;width:100%;height:100%;border:0}
+#splash{position:fixed;inset:0;display:grid;place-items:center;background:#fff;z-index:2}
+#splash img{width:180px;height:auto}
+#splash p{margin:8px 0 0;text-align:center;color:#6b7280;font-size:14px}
+#home{min-height:100%;display:grid;place-items:center;padding:24px 18px calc(24px + env(safe-area-inset-bottom))}
+.card{width:min(420px,100%);text-align:center}
+.card img{width:200px;height:auto}
+h1{font-size:24px;margin:8px 0 4px}
+.mu{color:#6b7280;font-size:15px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border-radius:12px;border:1px solid #e5e7eb;background:#fff;color:#1d2129;font:600 16px system-ui,sans-serif;text-decoration:none;margin-top:12px;cursor:pointer}
+.pri{background:#ec3237;border-color:#ec3237;color:#fff}
+.steps{text-align:left;background:#f6f7f9;border-radius:12px;padding:14px 16px;margin-top:16px;font-size:15px}
+.steps ol{margin:6px 0 0;padding-left:20px}.steps li{margin:4px 0}
+#offline{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));background:#1d2129;color:#fff;border-radius:10px;padding:10px 14px;font-size:14px;text-align:center;z-index:3}
+</style></head>
+<body>
+<div id="splash"><div><img src="logo.png" alt="AMS Connect"><p>Opening your CRM…</p></div></div>
+
+<div id="app" hidden><iframe id="crm" title="AMS Connect CRM" allow="clipboard-write; camera; fullscreen" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+
+<main id="home" hidden><div class="card">
+  <img src="logo.png" alt="AMS Connect">
+  <h1>AMS Connect CRM</h1>
+  <p class="mu">Install the CRM on this phone. It opens full screen like a normal app and uses the same login and data.</p>
+  <button class="btn pri" id="install" hidden>Install the app</button>
+  <div class="steps" id="ios" hidden><b>On iPhone or iPad (Safari)</b><ol><li>Tap the <b>Share</b> button <span aria-hidden="true">(square with an arrow)</span>.</li><li>Tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>, then open <b>AMS CRM</b> from your home screen.</li></ol></div>
+  <div class="steps" id="android" hidden><b>On Android (Chrome)</b><ol><li>Tap the <b>⋮</b> menu at the top right.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li><li>Open <b>AMS CRM</b> from your home screen.</li></ol></div>
+  <a class="btn" id="usebrowser" href="?app=1">Use it in the browser instead</a>
+</div></main>
+
+<div id="offline" hidden>No internet connection. The CRM will reload when you are back online.</div>
+
+<script>
+(function(){
+  /* The live CRM link (Apps Script web app, ending in /exec). */
+  var CRM_URL='https://script.google.com/macros/s/AKfycbx2VPG7htIqJRvxOa_ifM1O8Wyl8J4fm2TYH-NZ7nGgYpRyUbGQv-jzuHFWoIs8wOUAew/exec';
+
+  var $=function(id){return document.getElementById(id)};
+  var standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+  var forced=/[?&]app=1/.test(location.search);
+  var ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(ua.indexOf('Mac')>-1&&'ontouchend' in document),android=/Android/.test(ua);
+
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+
+  function openCrm(){
+    $('home').hidden=true;$('app').hidden=false;
+    var f=$('crm');f.addEventListener('load',function(){$('splash').hidden=true});
+    f.src=CRM_URL;
+    setTimeout(function(){$('splash').hidden=true},12000);
+  }
+  if(standalone||forced||!(ios||android)){openCrm()}
+  else{
+    $('splash').hidden=true;$('home').hidden=false;
+    if(ios)$('ios').hidden=false;else $('android').hidden=false;
+  }
+
+  var deferred=null;
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;$('install').hidden=false;$('android').hidden=true});
+  $('install').addEventListener('click',function(){if(!deferred)return;deferred.prompt();deferred.userChoice.then(function(){deferred=null;$('install').hidden=true})});
+  window.addEventListener('appinstalled',function(){$('install').hidden=true});
+
+  function net(){$('offline').hidden=navigator.onLine}
+  window.addEventListener('offline',net);
+  window.addEventListener('online',function(){net();if(!$('app').hidden){$('crm').src=CRM_URL}});
+  net();
+})();
+</script>
+</body></html>
