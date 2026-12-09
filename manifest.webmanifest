@@ -1,6 +1,6 @@
 {
-  "name": "AMS Connect CRM",
-  "short_name": "AMS CRM",
+  "name": "AMS.CONNECT",
+  "short_name": "AMS.CONNECT",
   "id": "./",
   "start_url": "./?app=1",
   "scope": "./",
