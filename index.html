@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%;background:#fff;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1d2129}
 #app{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#fff}
 #app[hidden],#home[hidden],#splash[hidden],#offline[hidden]{display:none}
@@ -50,7 +51,10 @@ h1{font-size:24px;margin:8px 0 4px}
    <li>Tap <b>Copy link</b> below.</li>
    <li>Open <b>Safari</b>, paste the link in the address bar and open it.</li>
    <li>Then follow the steps shown there.</li></ol><button class="btn pri" id="copy" type="button">Copy link</button></div>
-  <div class="steps" id="android" hidden><b>On Android (Chrome)</b><ol><li>Tap the <b>⋮</b> menu at the top right.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li><li>Open <b>AMS.CONNECT</b> from your home screen.</li></ol></div>
+  <div class="steps warn" id="ainapp" hidden><b>This link opened inside another app (like WhatsApp or Gmail), which cannot install apps.</b><ol>
+   <li>Tap <b>Open in Chrome</b> below.</li>
+   <li>In Chrome, tap <b>Install the app</b>.</li></ol><a class="btn pri" id="chrome" href="#">Open in Chrome</a></div>
+  <div class="steps" id="android" hidden><b>On Android (Chrome)</b><ol><li>If the old <b>AMS CRM</b> app is on this phone, remove it first (hold its icon, then Uninstall or Remove).</li><li>Tap the <b>⋮</b> menu at the top right.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li><li>Open <b>AMS.CONNECT</b> from your home screen.</li></ol><a class="btn" id="chrome2" href="#">Not in Chrome? Open in Chrome</a></div>
   <a class="btn" id="usebrowser" href="?app=1">Use it in the browser instead</a>
 </div></main>
 
@@ -78,13 +82,16 @@ h1{font-size:24px;margin:8px 0 4px}
   else{
     $('splash').hidden=true;$('home').hidden=false;
     var inapp=ios&&(/FBAN|FBAV|Instagram|WhatsApp|GSA\/|Line\/|Snapchat|LinkedInApp|Twitter|MicroMessenger/.test(ua)||!/Safari\//.test(ua));
-    if(inapp)$('inapp').hidden=false;else if(ios)$('ios').hidden=false;else $('android').hidden=false;
+    var ainapp=android&&(/; wv\)|FBAN|FBAV|Instagram|WhatsApp|GSA\/|Line\/|Snapchat|LinkedInApp|Twitter|MicroMessenger|SamsungBrowser|MiuiBrowser|HeyTapBrowser|OPR\//.test(ua));
+    var intent='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(location.origin+location.pathname)+';end';
+    $('chrome').href=intent;$('chrome2').href=intent;
+    if(inapp)$('inapp').hidden=false;else if(ios)$('ios').hidden=false;else if(ainapp)$('ainapp').hidden=false;else $('android').hidden=false;
   }
 
   $('copy').addEventListener('click',function(){var u=location.origin+location.pathname;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){$('copy').textContent='Link copied'},function(){prompt('Copy this link:',u)})});
   var deferred=null;
-  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();if(ios)return;deferred=e;$('install').hidden=false;$('android').hidden=true});
-  $('install').addEventListener('click',function(){if(!deferred)return;deferred.prompt();deferred.userChoice.then(function(){deferred=null;$('install').hidden=true})});
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();if(ios)return;deferred=e;$('install').hidden=false;$('android').hidden=true;$('ainapp').hidden=true});
+  $('install').addEventListener('click',function(){if(!deferred){$('install').hidden=true;$('android').hidden=false;return}deferred.prompt();deferred.userChoice.then(function(){deferred=null;$('install').hidden=true})});
   window.addEventListener('appinstalled',function(){$('install').hidden=true});
 
   function net(){$('offline').hidden=navigator.onLine}
